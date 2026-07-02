@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bharath's Notes</title>
+    <style>
+        body { margin:0; font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; background:#0f172a; color:#e2e8f0; }
+        .container { max-width:1200px; margin:0 auto; padding:24px; }
+        header { display:flex; justify-content:space-between; flex-wrap:wrap; gap:16px; margin-bottom:24px; }
+        h1 { margin:0; font-size:clamp(2rem,4vw,3rem); }
+        .links a { color:#93c5fd; text-decoration:none; margin-right:16px; }
+        .panel { background:rgba(15,23,42,.95); border:1px solid rgba(148,163,184,.18); border-radius:18px; padding:24px; margin-bottom:24px; }
+        label { display:block; margin-bottom:8px; font-weight:700; color:#cbd5e1; }
+        input, textarea { width:100%; border:1px solid rgba(148,163,184,.2); border-radius:12px; padding:14px 16px; background:rgba(15,23,42,.88); color:#e2e8f0; box-sizing:border-box; font:inherit; }
+        textarea { min-height:180px; resize:vertical; }
+        button { border:none; border-radius:999px; background:#2563eb; color:#fff; padding:12px 20px; font-weight:700; cursor:pointer; transition:.18s ease; }
+        button:hover { background:#1d4ed8; transform:translateY(-1px); }
+        .grid { display:grid; grid-template-columns:1.4fr 1fr; gap:24px; }
+        .card { background:rgba(15,23,42,.92); border:1px solid rgba(148,163,184,.12); border-radius:16px; padding:18px; }
+        .card h2 { margin-top:0; color:#f8fafc; }
+        .card p, .card li { color:#cbd5e1; }
+        .card ul { padding-left:20px; margin:0; }
+        .note-link { color:#93c5fd; text-decoration:none; }
+        .note-link:hover { text-decoration:underline; }
+        canvas { width:100%; height:360px; border-radius:16px; background:#020617; display:block; }
+        .meta { color:#94a3b8; font-size:.95rem; margin-top:12px; }
+        @media(max-width:980px){ .grid{grid-template-columns:1fr;}}    
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div>
+                <h1>Notes & Graph</h1>
+                <p class="meta">Add content, use [[Backlinks]] to connect notes, and visualize relationships.</p>
+            </div>
+            <div class="links">
+                <a href="/">Home</a>
+                <a href="/about">About</a>
+            </div>
+        </header>
+
+        <div class="panel">
+            <label for="note-title">Title</label>
+            <input id="note-title" placeholder="Enter title" />
+            <label for="note-body">Content</label>
+            <textarea id="note-body" placeholder="Enter note text. Use [[Other Note]] to link."></textarea>
+            <button id="save-note">Save note</button>
+        </div>
+
+        <div class="grid">
+            <div>
+                <div class="card">
+                    <h2>Notes</h2>
+                    <div id="notes-list"></div>
+                </div>
+                <div class="card" style="margin-top:20px;">
+                    <h2>Backlinks</h2>
+                    <div id="backlinks"></div>
+                </div>
+            </div>
+            <div class="card">
+                <h2>Graph</h2>
+                <canvas id="graph"></canvas>
+                <p class="meta">Connected notes appear as nodes; links are drawn automatically.</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const titleInput = document.getElementById('note-title');
+        const bodyInput = document.getElementById('note-body');
+        const saveButton = document.getElementById('save-note');
+        const notesList = document.getElementById('notes-list');
+        const backlinks = document.getElementById('backlinks');
+        const graphCanvas = document.getElementById('graph');
+        const ctx = graphCanvas.getContext('2d');
+        let notes = [];
+        let active = null;
+
+        function buildLinks(text) {
+            const regex = /\[\[([^\]]+)\]\]/g;
+            const matches = [];
+            let match;
+            while ((match = regex.exec(text)) !== null) {
+                matches.push(match[1].trim());
+            }
+            return matches;
+        }
+
+        async function loadNotes() {
+            const response = await fetch('/api/notes');
+            notes = await response.json();
+            renderNotes();
+            renderGraph();
+            renderBacklinks();
+        }
+
+        async function saveNote() {
+            const title = titleInput.value.trim();
+            const body = bodyInput.value.trim();
+            if (!title || !body) {
+                alert('Title and content are required.');
+                return;
+            }
+            const response = await fetch('/api/notes', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ title, body })
+            });
+            const data = await response.json();
+            if (data.error) {
+                alert(data.error);
+                return;
+            }
+            titleInput.value = '';
+            bodyInput.value = '';
+            await loadNotes();
+        }
+
+        function renderNotes() {
+            notesList.innerHTML = notes.length ? notes.map(note => `
+                <div class="card" style="margin-bottom:14px;padding:14px;">
+                    <h2 style="font-size:1rem;margin:0;"><a href="#" class="note-link" data-title="${note.title}">${note.title}</a></h2>
+                    <p class="meta" style="margin:8px 0 0;">Updated ${new Date(note.updated).toLocaleString()}</p>
+                </div>
+            `).join('') : '<p>No notes yet.</p>';
+            notesList.querySelectorAll('[data-title]').forEach(el => {
+                el.addEventListener('click', event => {
+                    event.preventDefault();
+                    selectNote(event.target.dataset.title);
+                });
+            });
+        }
+
+        function selectNote(title) {
+            const note = notes.find(item => item.title === title);
+            if (!note) return;
+            active = note;
+            titleInput.value = note.title;
+            bodyInput.value = note.body;
+            renderBacklinks();
+        }
+
+        function renderBacklinks() {
+            if (!active) {
+                backlinks.innerHTML = '<p>Select a note to view backlinks.</p>';
+                return;
+            }
+            const refs = notes.filter(note => buildLinks(note.body).includes(active.title));
+            backlinks.innerHTML = refs.length ? `<ul>${refs.map(note => `<li><a href="#" class="note-link" data-title="${note.title}">${note.title}</a></li>`).join('')}</ul>` : '<p>No backlinks found.</p>';
+            backlinks.querySelectorAll('[data-title]').forEach(el => {
+                el.addEventListener('click', event => {
+                    event.preventDefault();
+                    selectNote(event.target.dataset.title);
+                });
+            });
+        }
+
+        function renderGraph() {
+            const nodes = notes.map((note, index) => ({
+                ...note,
+                x: 100 + (index % 4) * 160,
+                y: 80 + Math.floor(index / 4) * 120
+            }));
+            const links = [];
+            notes.forEach(note => {
+                const targets = buildLinks(note.body);
+                targets.forEach(target => {
+                    if (notes.some(item => item.title === target)) {
+                        links.push({ from: note.title, to: target });
+                    }
+                });
+            });
+            graphCanvas.width = graphCanvas.clientWidth * devicePixelRatio;
+            graphCanvas.height = graphCanvas.clientHeight * devicePixelRatio;
+            ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0);
+            ctx.clearRect(0, 0, graphCanvas.clientWidth, graphCanvas.clientHeight);
+
+            ctx.strokeStyle = '#60a5fa';
+            ctx.lineWidth = 1.6;
+            links.forEach(link => {
+                const source = nodes.find(node => node.title === link.from);
+                const target = nodes.find(node => node.title === link.to);
+                if (!source || !target) return;
+                ctx.beginPath();
+                ctx.moveTo(source.x, source.y);
+                ctx.lineTo(target.x, target.y);
+                ctx.stroke();
+            });
+
+            nodes.forEach(node => {
+                ctx.beginPath();
+                ctx.fillStyle = '#2563eb';
+                ctx.strokeStyle = '#93c5fd';
+                ctx.lineWidth = 2;
+                ctx.arc(node.x, node.y, 22, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.stroke();
+                ctx.fillStyle = '#fff';
+                ctx.font = 'bold 12px sans-serif';
+                ctx.textAlign = 'center';
+                ctx.textBaseline = 'middle';
+                ctx.fillText(node.title.length > 12 ? node.title.slice(0, 11) + '…' : node.title, node.x, node.y);
+            });
+        }
+
+        saveButton.addEventListener('click', saveNote);
+        window.addEventListener('resize', renderGraph);
+        loadNotes();
+    </script>
+</body>
+</html>
