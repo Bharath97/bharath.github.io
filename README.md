@@ -17,3 +17,8 @@ This repository hosts my GitHub Pages portfolio at `https://bharath97.github.io/
    - `git push`
 
 Your site will automatically refresh on GitHub Pages after the push.
+
+## Notes Page
+
+- `notes.html`: interactive note page with backlinks and a graph view.
+- Create new notes directly in the browser and use `[[Page Title]]` to link them.
