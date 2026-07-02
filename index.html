@@ -1,12 +1,134 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-    <title>My First GitHub Page</title>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Bharath's Portfolio</title>
+    <style>
+        body {
+            margin: 0;
+            font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            background: #0f172a;
+            color: #e2e8f0;
+            line-height: 1.6;
+        }
+        .site-container {
+            max-width: 960px;
+            margin: 0 auto;
+            padding: 32px 24px;
+        }
+        header {
+            text-align: center;
+            padding: 40px 0 24px;
+        }
+        h1 {
+            margin: 0 0 12px;
+            font-size: clamp(2rem, 4vw, 3.5rem);
+            color: #f8fafc;
+        }
+        p.lead {
+            max-width: 720px;
+            margin: 0 auto;
+            color: #cbd5e1;
+        }
+        .button-link {
+            display: inline-block;
+            margin-top: 24px;
+            padding: 12px 22px;
+            border-radius: 999px;
+            background: #2563eb;
+            color: white;
+            text-decoration: none;
+            transition: background 0.2s ease;
+        }
+        .button-link:hover {
+            background: #1d4ed8;
+        }
+        section {
+            margin-top: 40px;
+            border-top: 1px solid rgba(148, 163, 184, 0.16);
+            padding-top: 32px;
+        }
+        .cards {
+            display: grid;
+            gap: 20px;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            margin-top: 24px;
+        }
+        .card {
+            background: rgba(15, 23, 42, 0.9);
+            border: 1px solid rgba(148, 163, 184, 0.12);
+            border-radius: 18px;
+            padding: 22px;
+        }
+        .card h3 {
+            margin-top: 0;
+            color: #edf2f7;
+        }
+        footer {
+            margin-top: 48px;
+            text-align: center;
+            color: #94a3b8;
+            font-size: 0.95rem;
+        }
+        a.inline-link {
+            color: #93c5fd;
+            text-decoration: none;
+        }
+        a.inline-link:hover {
+            text-decoration: underline;
+        }
+    </style>
 </head>
 <body>
-    <h1>Welcome to My Website</h1>
-    <p>This page is hosted on GitHub Pages.</p>
+    <div class="site-container">
+        <header>
+            <p>Portfolio</p>
+            <h1>Hello, I am Bharath.</h1>
+            <p class="lead">I build web experiences and share projects that help people learn, create, and connect. This portfolio is hosted on GitHub Pages using this repository.</p>
+            <a class="button-link" href="about.html">View About</a>
+        </header>
 
-    <a href="about.html">About</a>
+        <section>
+            <h2>Featured Projects</h2>
+            <div class="cards">
+                <article class="card">
+                    <h3>Project One</h3>
+                    <p>Describe a key project here. Add your technologies, role, and outcome.</p>
+                </article>
+                <article class="card">
+                    <h3>Project Two</h3>
+                    <p>Share a second project or portfolio piece. Use this section to show your strengths.</p>
+                </article>
+                <article class="card">
+                    <h3>Project Three</h3>
+                    <p>Talk about something new you built or a skill you want to highlight.</p>
+                </article>
+            </div>
+        </section>
+
+        <section>
+            <h2>Skills</h2>
+            <div class="cards">
+                <article class="card">
+                    <h3>Web Development</h3>
+                    <p>HTML, CSS, JavaScript, responsive design, GitHub Pages.</p>
+                </article>
+                <article class="card">
+                    <h3>Tools</h3>
+                    <p>Git, GitHub, VS Code, static site hosting, web publishing.</p>
+                </article>
+                <article class="card">
+                    <h3>Learning</h3>
+                    <p>Always improving with new projects, better design, and modern tools.</p>
+                </article>
+            </div>
+        </section>
+
+        <footer>
+            <p>Need help customizing this page? Open `index.html` and replace the placeholder text with your own profile, projects, and contact details.</p>
+            <p><a class="inline-link" href="https://github.com/Bharath97/bharath.github.io">View repository</a></p>
+        </footer>
+    </div>
 </body>
 </html>
